@@ -913,6 +913,31 @@ function bizInject(){
   if(mo)mo.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h)}}
 (function(){var s=document.createElement('style');s.textContent='.pyr{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}.pyr.pd{opacity:.65}.pyr.lw{border-color:var(--red)}.pyt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.pyt span{color:var(--mute);font-size:15px}.pyt b{font-size:18px}.pyb{display:flex;flex-direction:column;gap:6px}.pyb button{min-height:40px;padding:4px 10px;font-size:15px}.stq{display:flex;align-items:center;gap:10px}.stq b{font-size:22px;min-width:30px;text-align:center}.stq button{min-height:48px;min-width:48px;padding:0;font-size:24px}.red{color:var(--red)}button:disabled{opacity:.45}';document.head.appendChild(s)})();
 
+/* ===== legal + consent + cloud error ===== */
+(function(){
+var _vA=vAuth;
+vAuth=function(){var h=_vA();
+ var chk='<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" id="a_ok" style="width:26px;height:26px;flex:none"><span>קראתי ואני מאשר את <a href="#" onclick="legalShow();return false" style="color:var(--gold,#a8782a);font-weight:800">תנאי השימוש ומדיניות הפרטיות</a></span></label>';
+ if(AM==='up')h=h.replace('<button class="pri" onclick="authGo()">',chk+'<button class="pri" onclick="authGo()">');
+ else h=h.replace('<button onclick="authSkip()">','<button onclick="legalShow()">תנאי שימוש ופרטיות</button><button onclick="authSkip()">');
+ return h};
+var _ag=authGo;
+authGo=function(){if(AM==='up'){var c=$('a_ok');if(!c||!c.checked){toast('צריך לסמן שאתה מאשר את התנאים');return}}_ag()};
+window.legalShow=function(){sheet('<p style="font-size:20px;font-weight:800;margin-top:0">תנאי שימוש ומדיניות פרטיות</p>'
++'<div style="max-height:62vh;overflow:auto;line-height:1.7;font-size:16px">'
++'<p class="mute">טיוטה ראשונית. נוסח סופי ייקבע לאחר ייעוץ משפטי.</p>'
++'<b>מה האפליקציה</b><p>כלי לניהול עבודת הפרזול: לקוחות, סוסים, תשלומים ומלאי. היא אינה מחליפה תוכנת הנהלת חשבונות, ו״דרישת תשלום״ אינה חשבונית מס.</p>'
++'<b>איזה מידע נשמר</b><p>האימייל שלך, והנתונים שאתה מזין: פרטי לקוחות וסוסים, הערות, תשלומים ומלאי. המידע נשמר בטלפון, ואם נרשמת גם בענן (Supabase).</p>'
++'<b>מי רואה את המידע</b><p>רק אתה. כל מפרזל רואה אך ורק את הנתונים שלו. מידע על סוס נחשף לבעל הסוס או החווה רק אם יצרת להם קישור צפייה, והקישור ניתן לביטול בכל רגע. הקישור לא חושף טלפון, הערות או תשלומים.</p>'
++'<b>האחריות שלך</b><p>אתה אחראי למידע על הלקוחות שלך ולהזנתו כדין, כולל קבלת הסכמה לשמירת פרטיהם ולשליחת הודעות. אתה אחראי לשמור על סיסמה סודית.</p>'
++'<b>הודעות וואטסאפ</b><p>האפליקציה רק מכינה הודעה. השליחה נעשית על ידך מהוואטסאפ שלך.</p>'
++'<b>גיבוי ומחיקה</b><p>אפשר לייצא גיבוי ולמחוק נתונים. בקשת מחיקת חשבון תטופל לפי הנוסח הסופי של המדיניות.</p>'
++'<b>הגבלת אחריות</b><p>השירות ניתן כפי שהוא, ללא התחייבות לזמינות רציפה. מומלץ לשמור גיבוי.</p>'
++'</div><div class="row2" style="margin-top:14px"><button class="pri" id="no">סגור</button></div>')};
+var _pu=push,warned=false;
+push=function(){return _pu().then(function(ok){if(!ok&&CU&&!warned){warned=true;toast('לא הצלחנו לשמור בענן. הנתונים שמורים בטלפון ננסה שוב')}if(ok)warned=false;return ok})};
+})();
+
 if(VT)viewShared();else cloudInit();
 </script>
 </body>
