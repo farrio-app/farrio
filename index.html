@@ -715,7 +715,9 @@ function errHe(m){m=String(m||'');
  if(/valid email|invalid.*email/i.test(m))return 'כתובת האימייל לא תקינה';
  if(/network|fetch/i.test(m))return 'אין חיבור לאינטרנט';
  return 'משהו השתבש. נסה שוב'}
-function gate(){return sb&&!CU&&!skipped()}
+var OFFL=false;
+function offlineOk(){try{if(navigator.onLine!==false)return false;if(!lsGet('farrio_uid'))return false;var has=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){has=true;break}}return has&&!!(D&&(D.nick||(D.clients||[]).length||(D.horses||[]).length))}catch(e){return false}}
+function gate(){return sb&&!CU&&!skipped()&&!OFFL}
 function vAuth(){var up=AM==='up';
  return '<div class="hero" style="padding:40px 16px 34px"><div class="dt">ניהול העסק של המפרזל</div><h1>'+(up?'פתיחת חשבון':'כניסה')+'</h1></div><main class="stack">'
  +'<div class="mute">החשבון שומר את הנתונים שלך בענן, כך שלא יאבדו אם הטלפון יתקלקל. רק אתה רואה אותם.</div>'
@@ -806,17 +808,17 @@ render=function(){
  _r4();
  var m=$('app').querySelector('main');if(!m||!sb)return;
  if(V.n==='home'&&D.nick){var a=document.createElement('div');a.className='row2';a.style.marginTop='12px';a.innerHTML='<button onclick="acctShow()">חשבון וענן</button>';m.appendChild(a);
-  var t=document.createElement('div');t.className='mute';t.style.cssText='text-align:center;margin-top:6px';t.id='cst';t.textContent=CU?cstText():'לא מחובר. הנתונים שמורים רק בטלפון';m.appendChild(t)}
+  var t=document.createElement('div');t.className='mute';t.style.cssText='text-align:center;margin-top:6px';t.id='cst';t.textContent=CU?cstText():OFFL?'אין אינטרנט. הנתונים שמורים בטלפון ויעלו לענן כשיחזור החיבור':'לא מחובר. הנתונים שמורים רק בטלפון';m.appendChild(t)}
  if(V.n==='client'&&V.id&&client(V.id)){var q=document.createElement('div');q.innerHTML='<h2>שיתוף עם בעל החווה</h2><div class="mute" style="margin-bottom:8px">קישור אחד לצפייה בכל הסוסים של החווה.</div><button class="pri" onclick="shareShow(\''+V.id+'\',true)">קישור לכל החווה</button>';m.appendChild(q)}
  if(V.n==='horse'&&V.id&&horse(V.id)){var s=document.createElement('div');s.innerHTML='<h2>שיתוף עם בעל החווה</h2><div class="mute" style="margin-bottom:8px">קישור לצפייה בלבד, בלי ההערות שלך.</div><button class="pri" onclick="shareShow(\''+V.id+'\')">קישור לבעל החווה</button>';m.appendChild(s)}}
 function cloudInit(){
  if(!sb){render();return}
  sb.auth.onAuthStateChange(function(ev,sess){setTimeout(function(){
   if(ev==='PASSWORD_RECOVERY'){CU=sess&&sess.user;recoverShow();return}
-  if(ev==='SIGNED_OUT'){CU=null;LU=null;if(CS!=='boot')CS='out';render();return}
+  if(ev==='SIGNED_OUT'){if(offlineOk()){OFFL=true;CS='out';render();return}CU=null;LU=null;if(CS!=='boot')CS='out';render();return}
   if(sess&&sess.user&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'))onLogin(sess.user);
-  else if(ev==='INITIAL_SESSION'){CS='out';render()}},0)});
- setTimeout(function(){if(CS==='boot'){CS='out';render()}},5000);
+  else if(ev==='INITIAL_SESSION'){if(offlineOk())OFFL=true;CS='out';render()}},0)});
+ setTimeout(function(){if(CS==='boot'){if(offlineOk())OFFL=true;CS='out';render()}},5000);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pullIfNewer()});
  render()}
 
@@ -940,7 +942,7 @@ push=function(){return _pu().then(function(ok){if(!ok&&CU&&!warned){warned=true;
 
 /* ===== offline ===== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
-window.addEventListener('online',function(){try{if(!VT&&sb&&CU)push()}catch(e){}});
+window.addEventListener('online',function(){try{if(OFFL&&!VT){location.reload();return}if(!VT&&sb&&CU)push()}catch(e){}});
 if(VT)viewShared();else cloudInit();
 </script>
 </body>
