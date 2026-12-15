@@ -688,8 +688,8 @@ function ask(msg,fn){var o=document.createElement('div');o.className='ov';o.id='
  o.querySelector('p').textContent=msg;document.body.appendChild(o);$('no').onclick=closeOv;$('yes').onclick=function(){closeOv();fn()}}
 /* ===== ענן: הרשמה, סנכרון, קישור צפייה ===== */
 var SB_URL='https://abygzltrclpjreeonfih.supabase.co',SB_KEY='sb_publishable_UDmZUEzcEyuVcTKe1tnF_w__0ZFwVNn';
-var sb=null,CU=null,CS='off',syncT=null,LU=null,AM='in',VT=null;
-try{VT=new URLSearchParams(location.search).get('v')}catch(e){}
+var sb=null,CU=null,CS='off',syncT=null,LU=null,AM='in',VT=null,VK='h',FV=null;
+try{var _q=new URLSearchParams(location.search);VT=_q.get('v');if(!VT){VT=_q.get('f');if(VT)VK='f'}}catch(e){}
 try{if(window.supabase&&window.supabase.createClient&&/^https:|^http:\/\/localhost/.test(location.origin))sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
 if(sb)CS='boot';
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -763,35 +763,41 @@ function acctShow(){
  $('lo').onclick=function(){closeOv();sheet('<p style="font-size:20px;font-weight:800;margin-top:0">לצאת מהחשבון?</p><div class="mute">הנתונים נשמרים בענן ויחזרו כשתיכנס שוב. הם יימחקו מהטלפון הזה.</div><div class="row2" style="margin-top:14px"><button id="no">ביטול</button><button class="dng" id="yes">יציאה</button></div>');
   $('yes').onclick=function(){push().then(function(ok){if(!ok){toast('לא הצלחתי לשמור בענן. לא יצאתי מהחשבון');return}
    sb.auth.signOut().then(function(){closeOv();CU=null;LU=null;CS='out';D={clients:[],horses:[]};lsDel('farrier_v1');lsDel('farrier_bk');lsDel('farrio_uid');lsDel('farrio_ts');V={n:'home'};render()})})}}}
-function linkUrl(t){return location.origin+location.pathname+'?v='+t}
+function linkUrl(t,f){return location.origin+location.pathname+(f?'?f=':'?v=')+t}
 function copyTxt(t){try{navigator.clipboard.writeText(t).then(function(){toast('הקישור הועתק')},function(){copyOld(t)})}catch(e){copyOld(t)}}
 function copyOld(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('הקישור הועתק')}catch(e){toast('לא הצלחתי להעתיק')}a.remove()}
-function shareShow(id){var h=horse(id);if(!h)return;
+function shareShow(id,farm){var h=farm?client(id):horse(id);if(!h)return;var key=farm?'farm:'+id:id,lab=farm?(h.farm||h.name):h.name;
  if(!CU){toast('כדי ליצור קישור צריך להתחבר לחשבון');acctShow();return}
  toast('רגע…');push().then(function(ok){if(!ok){toast('לא הצלחתי לשמור בענן. בדוק חיבור לאינטרנט');return}
-  sb.from('shares').select('token,created_at').eq('horse_id',id).eq('revoked',false).order('created_at',{ascending:false}).then(function(r){
+  sb.from('shares').select('token,created_at').eq('horse_id',key).eq('revoked',false).order('created_at',{ascending:false}).then(function(r){
    var L=(r.data||[]);
-   sheet('<p style="font-size:20px;font-weight:800;margin-top:0">קישור לבעל החווה</p><div class="mute">בעל החווה יראה רק את '+esc(h.name)+', לצפייה בלבד. ההערות שלך לא מוצגות. אפשר לבטל את הקישור בכל רגע.</div><div id="sl" class="stack" style="margin-top:12px"></div><div class="stack" style="margin-top:12px"><button class="pri" id="mk">יצירת קישור חדש</button><button id="no">סגור</button></div>');
+   sheet('<p style="font-size:20px;font-weight:800;margin-top:0">קישור לבעל החווה</p><div class="mute">'+(farm?'בעל החווה יראה את כל הסוסים של '+esc(lab)+', לצפייה בלבד. ההערות שלך ומספרי הטלפון לא מוצגים.':'בעל החווה יראה רק את '+esc(lab)+', לצפייה בלבד. ההערות שלך לא מוצגות.')+' אפשר לבטל את הקישור בכל רגע.</div><div id="sl" class="stack" style="margin-top:12px"></div><div class="stack" style="margin-top:12px"><button class="pri" id="mk">יצירת קישור חדש</button><button id="no">סגור</button></div>');
    var box=$('sl');
    function draw(){box.innerHTML='';if(!L.length){box.innerHTML='<div class="empty">עוד אין קישורים לסוס הזה</div>';return}
-    L.forEach(function(x,i){var d=document.createElement('div');d.className='kv';d.innerHTML='<div style="display:block"><span dir="ltr" style="display:block;word-break:break-all;font-size:13px;text-align:left">'+esc(linkUrl(x.token))+'</span></div><div class="row2" style="margin-top:8px"><button data-a="c">העתק</button><button data-a="w">שלח בוואטסאפ</button><button class="dng" data-a="x">בטל</button></div>';
-     d.querySelector('[data-a=c]').onclick=function(){copyTxt(linkUrl(x.token))};
-     d.querySelector('[data-a=w]').onclick=function(){window.open('https://api.whatsapp.com/send?text='+encodeURIComponent('תיק הפרזול של '+h.name+': '+linkUrl(x.token)),'_blank')};
+    L.forEach(function(x,i){var d=document.createElement('div');d.className='kv';d.innerHTML='<div style="display:block"><span dir="ltr" style="display:block;word-break:break-all;font-size:13px;text-align:left">'+esc(linkUrl(x.token,farm))+'</span></div><div class="row2" style="margin-top:8px"><button data-a="c">העתק</button><button data-a="w">שלח בוואטסאפ</button><button class="dng" data-a="x">בטל</button></div>';
+     d.querySelector('[data-a=c]').onclick=function(){copyTxt(linkUrl(x.token,farm))};
+     d.querySelector('[data-a=w]').onclick=function(){window.open('https://api.whatsapp.com/send?text='+encodeURIComponent((farm?'מצב הפרזול של הסוסים ב'+lab:'תיק הפרזול של '+lab)+': '+linkUrl(x.token,farm)),'_blank')};
      d.querySelector('[data-a=x]').onclick=function(){sb.from('shares').update({revoked:true}).eq('token',x.token).then(function(rr){if(rr.error){toast('הביטול לא הצליח');return}L.splice(i,1);draw();toast('הקישור בוטל')})};
      box.appendChild(d)})}
    draw();
-   $('mk').onclick=function(){sb.from('shares').insert({horse_id:id}).select('token,created_at').single().then(function(rr){if(rr.error||!rr.data){toast('לא הצלחתי ליצור קישור');return}L.unshift(rr.data);draw();copyTxt(linkUrl(rr.data.token))})}})})}
+   $('mk').onclick=function(){sb.from('shares').insert({horse_id:key}).select('token,created_at').single().then(function(rr){if(rr.error||!rr.data){toast('לא הצלחתי ליצור קישור');return}L.unshift(rr.data);draw();copyTxt(linkUrl(rr.data.token,farm))})}})})}
 function vViewer(d){var h=d.horse||{},n=nextDate(h),ph=(h.photos||[]);
  return '<div class="hero" style="padding:34px 16px 30px"><div class="dt">תיק סוס לצפייה</div><h1>'+esc(h.name||'')+'</h1>'+(d.nick?'<div class="dt" style="margin-top:6px">המפרזל: '+esc(d.nick)+'</div>':'')+'</div><main class="stack">'+chip(h)
  +'<div class="kv"><div><span>סוג פרזול</span><span>'+esc(h.type||'—')+'</span></div>'+(isTrim(h.type)?'':'<div><span>מידת פרסה</span><span>'+esc(h.size||'—')+'</span></div><div><span>כמות פינים</span><span>'+esc(h.nails||'—')+'</span></div><div><span>מידת מסמר</span><span>'+esc(h.nsize||'—')+'</span></div>')
  +'<div><span>פרזול אחרון</span><span>'+(h.last?esc(fmt(new Date(h.last+'T00:00:00'))):'—')+'</span></div><div><span>פרזול הבא</span><span>'+(n?esc(fmt(n)):'—')+(h.weeks?' ('+esc(h.weeks)+' שבועות)':'')+'</span></div></div>'
  +(ph.length?'<h2>תמונות לפני ואחרי</h2><div class="photos">'+ph.map(function(p){return '<div><img src="'+esc(p.src)+'" alt="'+esc(p.kind||'')+'"><em>'+esc(p.kind||'')+(p.d?' · '+esc(fmt(new Date(p.d))):'')+'</em></div>'}).join('')+'</div>':'')
  +'<div class="mute" style="text-align:center;margin-top:16px">תצוגה לקריאה בלבד</div></main>'}
+function vFarm(d){FV=d;var hs=(d.horses||[]).map(function(h,i){return{h:h,i:i,s:status(h)}}).sort(function(a,b){return (a.s.f===undefined?999:a.s.f)-(b.s.f===undefined?999:b.s.f)}),f=d.farm||{};
+ return '<div class="hero" style="padding:34px 16px 30px"><div class="dt">מצב הפרזול בחווה</div><h1>'+esc(f.farm||f.name||'')+'</h1>'+(d.nick?'<div class="dt" style="margin-top:6px">המפרזל: '+esc(d.nick)+'</div>':'')+'</div><main class="stack">'
+ +(hs.length?hs.map(function(x){var n=nextDate(x.h);return '<button class="item st-'+x.s.c+'" onclick="farmHorse('+x.i+')"><span class="t"><b>'+esc(x.h.name)+'</b><small>'+esc(x.s.t)+(n?' · '+esc(fmt(n)):'')+'</small></span></button>'}).join(''):'<div class="empty">אין סוסים להצגה</div>')
+ +'<div class="mute" style="text-align:center;margin-top:16px">תצוגה לקריאה בלבד</div></main>'}
+function farmHorse(i){var h=(FV.horses||[])[i];if(!h)return;$('app').innerHTML=vViewer({nick:FV.nick,horse:h}).replace('<main class="stack">','<main class="stack"><button onclick="farmBack()">חזרה לרשימה</button>');window.scrollTo(0,0)}
+function farmBack(){$('app').innerHTML=vFarm(FV);window.scrollTo(0,0)}
 function viewShared(){var s=$('sp');if(s)s.remove();$('app').innerHTML='<main class="empty">טוען…</main>';
  if(!sb){$('app').innerHTML='<main class="empty">הקישור הזה נפתח רק מהאתר הרשמי של האפליקציה.</main>';return}
- sb.rpc('get_shared_horse',{p_token:VT}).then(function(r){
+ sb.rpc(VK==='f'?'get_shared_farm':'get_shared_horse',{p_token:VT}).then(function(r){
   if(r.error||!r.data){$('app').innerHTML='<main class="empty">הקישור לא תקף או שבוטל. בקש מהמפרזל קישור חדש.</main>';return}
-  $('app').innerHTML=vViewer(r.data)}).catch(function(){$('app').innerHTML='<main class="empty">אין חיבור לאינטרנט. נסה שוב.</main>'})}
+  $('app').innerHTML=VK==='f'?vFarm(r.data):vViewer(r.data)}).catch(function(){$('app').innerHTML='<main class="empty">אין חיבור לאינטרנט. נסה שוב.</main>'})}
 var _r4=render;
 render=function(){
  if(VT)return;
@@ -801,6 +807,7 @@ render=function(){
  var m=$('app').querySelector('main');if(!m||!sb)return;
  if(V.n==='home'&&D.nick){var a=document.createElement('div');a.className='row2';a.style.marginTop='12px';a.innerHTML='<button onclick="acctShow()">חשבון וענן</button>';m.appendChild(a);
   var t=document.createElement('div');t.className='mute';t.style.cssText='text-align:center;margin-top:6px';t.id='cst';t.textContent=CU?cstText():'לא מחובר. הנתונים שמורים רק בטלפון';m.appendChild(t)}
+ if(V.n==='client'&&V.id&&client(V.id)){var q=document.createElement('div');q.innerHTML='<h2>שיתוף עם בעל החווה</h2><div class="mute" style="margin-bottom:8px">קישור אחד לצפייה בכל הסוסים של החווה.</div><button class="pri" onclick="shareShow(\''+V.id+'\',true)">קישור לכל החווה</button>';m.appendChild(q)}
  if(V.n==='horse'&&V.id&&horse(V.id)){var s=document.createElement('div');s.innerHTML='<h2>שיתוף עם בעל החווה</h2><div class="mute" style="margin-bottom:8px">קישור לצפייה בלבד, בלי ההערות שלך.</div><button class="pri" onclick="shareShow(\''+V.id+'\')">קישור לבעל החווה</button>';m.appendChild(s)}}
 function cloudInit(){
  if(!sb){render();return}
@@ -812,6 +819,99 @@ function cloudInit(){
  setTimeout(function(){if(CS==='boot'){CS='out';render()}},5000);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pullIfNewer()});
  render()}
+
+/* ===== העסק: תשלומים ומלאי ===== */
+function PY(){D.pays=D.pays||[];return D.pays}
+function SK(){D.stock=D.stock||[];return D.stock}
+function money(n){n=Math.round((+n||0)*100)/100;return '₪'+n.toLocaleString('he-IL')}
+function numIn(s){var n=parseFloat(String(s||'').replace(/,/g,'').replace(/[^\d.]/g,''));return isNaN(n)?0:n}
+function isoToday(){var d=new Date(),p=function(x){return String(x).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function dHe(iso){try{return new Date(iso+'T00:00:00').toLocaleDateString('he-IL')}catch(e){return iso||''}}
+function openOf(cid){return PY().filter(function(p){return p.cid===cid&&!p.paid})}
+function sumOf(a){return a.reduce(function(s,p){return s+(+p.amt||0)},0)}
+function totalOpen(){return sumOf(PY().filter(function(p){return !p.paid&&client(p.cid)}))}
+function lowItems(){return SK().filter(function(s){return (+s.qty||0)<=(+s.min||0)})}
+function bizOk(){return D.nick&&!(sb&&(CS==='boot'||gate()))}
+function waSend(phone,msg){var n=waNum(phone);window.open('https://api.whatsapp.com/send?'+(n?'phone='+n+'&':'')+'text='+encodeURIComponent(msg),'_blank')}
+
+/* --- תשלומים --- */
+function payBox(c){
+ var all=PY().filter(function(p){return p.cid===c.id}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}),op=openOf(c.id);
+ var rows=all.map(function(p){return '<div class="pyr'+(p.paid?' pd':'')+'"><div class="pyt"><b>'+money(p.amt)+'</b><span>'+esc(dHe(p.date))+(p.note?' · '+esc(p.note):'')+'</span></div><div class="pyb"><button onclick="payTog(\''+p.id+'\')">'+(p.paid?'✔ שולם':'סמן כשולם')+'</button><button class="dng" onclick="payDel(\''+p.id+'\')">מחק</button></div></div>'}).join('');
+ return '<div id="paybox"><h2>תשלומים</h2><div class="kv"><div><span>חוב פתוח</span><span class="'+(op.length?'red':'')+'">'+money(sumOf(op))+'</span></div></div>'
+ +'<div class="row2" style="margin-top:10px"><button class="pri" onclick="payNew(\''+c.id+'\')">＋ חיוב חדש</button><button '+(op.length?'':'disabled ')+'onclick="payReq(\''+c.id+'\')">שלח דרישת תשלום</button></div>'
+ +(op.length?'<button style="margin-top:10px" onclick="payAll(\''+c.id+'\')">סמן הכול כשולם</button>':'')
+ +(rows?'<div class="stack" style="margin-top:10px">'+rows+'</div>':'')+'</div>'}
+function payNew(cid){
+ sheet('<p style="font-size:20px;font-weight:800;margin-top:0">חיוב חדש</p><label>סכום בשקלים</label><input id="py_a" inputmode="decimal" placeholder="למשל: 1200" autocomplete="off"><label>על מה? (לא חובה)</label><input id="py_n" placeholder="למשל: פרזול 4 סוסים" autocomplete="off"><label style="display:flex;align-items:center;gap:10px"><input id="py_p" type="checkbox" style="width:28px;min-height:28px"> כבר שולם</label><div class="row2" style="margin-top:14px"><button id="no">ביטול</button><button class="pri" id="yes">שמור</button></div>');
+ $('yes').onclick=function(){var a=numIn($('py_a').value);if(!a){toast('צריך להזין סכום');return}
+  var p={id:uid(),cid:cid,amt:a,note:$('py_n').value.trim(),date:isoToday(),paid:!!$('py_p').checked};if(p.paid)p.pdate=p.date;PY().push(p);save();closeOv();render();toast('נשמר')}}
+function payTog(id){var p=PY().filter(function(x){return x.id===id})[0];if(!p)return;p.paid=!p.paid;p.pdate=p.paid?isoToday():null;save();render()}
+function payDel(id){ask('למחוק את החיוב?',function(){D.pays=PY().filter(function(x){return x.id!==id});save();render()})}
+function payAll(cid){ask('לסמן את כל החיובים הפתוחים כשולמו?',function(){openOf(cid).forEach(function(p){p.paid=true;p.pdate=isoToday()});save();render()})}
+function payMsg(c){
+ var op=openOf(c.id).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
+ var m='שלום '+(c.name||'')+',\nתזכורת לתשלום עבור עבודות פרזול:\n';
+ op.forEach(function(p){m+='• '+dHe(p.date)+(p.note?' '+p.note:'')+' – '+money(p.amt)+'\n'});
+ m+='סה״כ לתשלום: '+money(sumOf(op))+'\n';
+ if(D.payinfo)m+='\nאיך משלמים:\n'+D.payinfo+'\n';
+ m+='\n(זו דרישת תשלום ולא חשבונית מס)\nתודה, '+(D.nick||'');return m}
+function payReq(cid){var c=client(cid);if(!c||!openOf(cid).length)return;
+ sheet('<p style="font-size:20px;font-weight:800;margin-top:0">דרישת תשלום ל'+esc(c.name)+'</p><div class="mute">אפשר לתקן את ההודעה לפני השליחה. בוואטסאפ תלחץ שלח בעצמך.</div><textarea id="pq_t" style="margin-top:10px;min-height:230px;font-size:16px"></textarea><div class="row2" style="margin-top:12px"><button id="no">סגור</button><button class="pri" id="yes">שלח בוואטסאפ</button></div>');
+ $('pq_t').value=payMsg(c);$('yes').onclick=function(){waSend(c.phone,$('pq_t').value)}}
+function payInfoEdit(){
+ sheet('<p style="font-size:20px;font-weight:800;margin-top:0">איך משלמים</p><div class="mute">הטקסט הזה יתווסף לכל דרישת תשלום. למשל: ביט למספר 050-0000000, או פרטי חשבון בנק.</div><textarea id="pi_t" style="margin-top:10px;min-height:130px"></textarea><div class="row2" style="margin-top:12px"><button id="no">ביטול</button><button class="pri" id="yes">שמור</button></div>');
+ $('pi_t').value=D.payinfo||'';$('yes').onclick=function(){D.payinfo=$('pi_t').value.trim();save();closeOv();render();toast('נשמר')}}
+function vPays(){
+ var by={};PY().forEach(function(p){if(p.paid||!client(p.cid))return;by[p.cid]=(by[p.cid]||0)+(+p.amt||0)});
+ var ids=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+ var list=ids.map(function(id){var c=client(id);return '<button class="item" onclick="go(\'client\',\''+id+'\')"><div style="flex:1"><b>'+esc(c.name)+'</b><div class="mute">'+esc(c.farm||'')+'</div></div><b class="red">'+money(by[id])+'</b></button>'}).join('');
+ return bar('תשלומים',"go('home')")+'<main class="stack"><div class="kv"><div><span>סך הכול חובות פתוחים</span><span class="'+(ids.length?'red':'')+'">'+money(totalOpen())+'</span></div></div>'
+ +(list?'<h2>מי חייב לי</h2><div class="stack">'+list+'</div>':'<div class="empty">אין חובות פתוחים 👌<br>כדי להוסיף חיוב, היכנס ללקוח ולחץ חיוב חדש.</div>')
+ +'<button onclick="payInfoEdit()">'+(D.payinfo?'עריכת "איך משלמים"':'הוספת "איך משלמים" להודעות')+'</button>'
+ +'<div class="mute" style="text-align:center;margin-top:8px">חשבונית מס רשמית מוציאים בתוכנת חשבוניות מאושרת. כאן רק מעקב ודרישת תשלום.</div></main>'}
+
+/* --- מלאי --- */
+function stockRow(s){var low=(+s.qty||0)<=(+s.min||0);
+ return '<div class="pyr'+(low?' lw':'')+'"><div class="pyt" onclick="stockEdit(\''+s.id+'\')"><b>'+esc(s.name)+'</b><span>'+(low?'<span class="red">צריך להזמין · </span>':'')+'מינימום '+(+s.min||0)+(s.sup?' · ספק: '+esc(s.sup):'')+'</span></div><div class="stq"><button aria-label="פחות" onclick="stockQ(\''+s.id+'\',-1)">−</button><b>'+(+s.qty||0)+'</b><button aria-label="יותר" onclick="stockQ(\''+s.id+'\',1)">＋</button></div></div>'}
+function stockQ(id,d){var s=SK().filter(function(x){return x.id===id})[0];if(!s)return;s.qty=Math.max(0,(+s.qty||0)+d);save();var was=document.documentElement.scrollTop;render();window.scrollTo(0,was)}
+function stockEdit(id){var s=id?SK().filter(function(x){return x.id===id})[0]:null;s=s||{};
+ var sups=[];SK().forEach(function(x){if(x.sup&&sups.indexOf(x.sup)<0)sups.push(x.sup)});
+ sheet('<p style="font-size:20px;font-weight:800;margin-top:0">'+(s.id?'עריכת פריט':'פריט חדש')+'</p><label>שם הפריט</label><input id="sk_n" placeholder="למשל: פרסה 2 קדמית" autocomplete="off"><div class="row2"><div><label>כמה יש</label><input id="sk_q" inputmode="numeric"></div><div><label>מינימום</label><input id="sk_m" inputmode="numeric"></div></div><label>כמה להזמין כשנגמר</label><input id="sk_o" inputmode="numeric"><label>שם הספק</label><input id="sk_s" list="sk_l" placeholder="למשל: יוסי הסוחר" autocomplete="off"><datalist id="sk_l">'+sups.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist><label>טלפון הספק</label><input id="sk_p" inputmode="tel" dir="ltr" placeholder="050-0000000"><div class="row2" style="margin-top:14px"><button id="no">ביטול</button><button class="pri" id="yes">שמור</button></div>'+(s.id?'<button class="dng" style="margin-top:10px" id="sk_d">מחיקת הפריט</button>':''));
+ $('sk_n').value=s.name||'';$('sk_q').value=s.id?(+s.qty||0):'';$('sk_m').value=s.id?(+s.min||0):'2';$('sk_o').value=s.order||'10';$('sk_s').value=s.sup||'';$('sk_p').value=s.sph||'';
+ $('sk_s').oninput=function(){var v=this.value.trim();if(!v||$('sk_p').value)return;var o=SK().filter(function(x){return x.sup===v&&x.sph})[0];if(o)$('sk_p').value=o.sph};
+ if(s.id)$('sk_d').onclick=function(){closeOv();ask('למחוק את הפריט?',function(){D.stock=SK().filter(function(x){return x.id!==s.id});save();render()})};
+ $('yes').onclick=function(){var n=$('sk_n').value.trim();if(!n){toast('צריך להזין שם פריט');return}
+  var o=s.id?s:{id:uid()};o.name=n;o.qty=numIn($('sk_q').value);o.min=numIn($('sk_m').value);o.order=numIn($('sk_o').value)||10;o.sup=$('sk_s').value.trim();o.sph=$('sk_p').value.trim();
+  if(!s.id)SK().push(o);save();closeOv();render();toast('נשמר')}}
+function stockGroups(){var g={};lowItems().forEach(function(s){var k=(s.sph||'')+'|'+(s.sup||'');(g[k]=g[k]||{sup:s.sup||'',ph:s.sph||'',items:[]}).items.push(s)});return Object.keys(g).map(function(k){return g[k]})}
+function stockMsg(g){var m='שלום'+(g.sup?' '+g.sup:'')+',\nאני צריך להזמין:\n';g.items.forEach(function(s){m+='• '+s.name+' – '+(+s.order||10)+' יח׳\n'});return m+'תודה, '+(D.nick||'')}
+function stockOrder(){var G=stockGroups();if(!G.length){toast('אין מה להזמין');return}
+ window.__SG=G;
+ sheet('<p style="font-size:20px;font-weight:800;margin-top:0">הזמנה מהספקים</p><div class="mute">לכל ספק תיפתח הודעה מוכנה בוואטסאפ. אתה לוחץ שלח.</div><div class="stack" style="margin-top:10px">'+G.map(function(g,i){return '<div class="kv"><div><span><b>'+esc(g.sup||'ללא ספק')+'</b></span><span>'+'פריטים: '+g.items.length+'</span></div></div><button class="pri" onclick="stockSend('+i+')">'+(g.ph?'שלח הודעה ל'+esc(g.sup||'ספק'):'פתח הודעה (חסר טלפון ספק)')+'</button>'}).join('')+'</div><button id="no" style="margin-top:12px">סגור</button>')}
+function stockSend(i){var g=(window.__SG||[])[i];if(g)waSend(g.ph,stockMsg(g))}
+function vStock(){var low=lowItems(),all=SK().slice().sort(function(a,b){return a.name.localeCompare(b.name,'he')});
+ return bar('מלאי',"go('home')")+'<main class="stack">'
+ +(low.length?'<button class="pri" onclick="stockOrder()">⚠ להזמין מהספק · '+low.length+' לקראת סוף</button>':'')
+ +'<button class="pri" onclick="stockEdit()">＋ פריט חדש</button>'
+ +(all.length?'<div class="stack">'+all.map(stockRow).join('')+'</div>':'<div class="empty">עוד אין פריטים.<br>הוסף פרסות, מסמרים וחומרים, והאפליקציה תתריע כשהם נגמרים.</div>')
+ +'</main>'}
+
+/* --- חיבור לאפליקציה --- */
+var _r5=render;
+render=function(){
+ if(VT)return _r5();
+ var my=(V.n==='pays'||V.n==='stock');
+ if(!my){_r5();bizInject();return}
+ if(!bizOk()){V={n:'home'};return _r5()}
+ $('app').innerHTML=(V.n==='pays'?vPays():vStock())+tabs('home');window.scrollTo(0,0)};
+function bizInject(){
+ if(!bizOk())return;var m=$('app').querySelector('main');if(!m)return;
+ if(V.n==='client'&&V.id&&client(V.id)&&!$('paybox')){var d=m.querySelector('.dng');if(d)d.insertAdjacentHTML('beforebegin',payBox(client(V.id)))}
+ if(V.n==='home'&&!$('bizbox')){var low=lowItems().length,op=totalOpen(),mo=m.querySelector('details.more');
+  var h='<div id="bizbox"><h2>העסק</h2>'+(low?'<button class="pri" style="margin-bottom:10px" onclick="go(\'stock\')">⚠ מלאי לקראת סוף: '+low+'</button>':'')+'<div class="row2"><button class="pri" onclick="go(\'pays\')">💰 תשלומים'+(op?'<br><small>'+money(op)+' פתוח</small>':'')+'</button><button class="pri" onclick="go(\'stock\')">📦 מלאי</button></div></div>';
+  if(mo)mo.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h)}}
+(function(){var s=document.createElement('style');s.textContent='.pyr{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}.pyr.pd{opacity:.65}.pyr.lw{border-color:var(--red)}.pyt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.pyt span{color:var(--mute);font-size:15px}.pyt b{font-size:18px}.pyb{display:flex;flex-direction:column;gap:6px}.pyb button{min-height:40px;padding:4px 10px;font-size:15px}.stq{display:flex;align-items:center;gap:10px}.stq b{font-size:22px;min-width:30px;text-align:center}.stq button{min-height:48px;min-width:48px;padding:0;font-size:24px}.red{color:var(--red)}button:disabled{opacity:.45}';document.head.appendChild(s)})();
 
 if(VT)viewShared();else cloudInit();
 </script>
