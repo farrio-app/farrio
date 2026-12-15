@@ -938,6 +938,9 @@ var _pu=push,warned=false;
 push=function(){return _pu().then(function(ok){if(!ok&&CU&&!warned){warned=true;toast('לא הצלחנו לשמור בענן. הנתונים שמורים בטלפון ננסה שוב')}if(ok)warned=false;return ok})};
 })();
 
+/* ===== offline ===== */
+try{if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+window.addEventListener('online',function(){try{if(!VT&&sb&&CU)push()}catch(e){}});
 if(VT)viewShared();else cloudInit();
 </script>
 </body>
